@@ -17,6 +17,11 @@
         <button type="submit">Capture Image</button>
     </form>
 
+    <form method="post" enctype="multipart/form-data" asp-action="Upload">
+        <input type="file" name="file" />
+        <button type="submit">Upload Image</button>
+    </form>
+
     @if (Model.ImagePath != null)
     {
         <p>Image captured and saved to @Model.ImagePath</p>

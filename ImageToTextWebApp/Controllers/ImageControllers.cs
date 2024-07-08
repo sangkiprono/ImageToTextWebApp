@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using ImageToTextWebApp.Models;
+using Microsoft.AspNetCore.Http;
 using ImageToTextWebApp.Services;
+using ImageToTextWebApp.Models;
+using System.IO;
 
 namespace ImageToTextWebApp.Controllers
 {
@@ -23,9 +25,8 @@ namespace ImageToTextWebApp.Controllers
         {
             try
             {
-                var imagePath = _imageService.CaptureImage();
-                var model = new ImageModel { ImagePath = imagePath };
-                return View("Index", model);
+                string imagePath = _imageService.CaptureImage();
+                return View("Index", new ImageModel { ImagePath = imagePath });
             }
             catch (Exception ex)
             {
@@ -39,15 +40,42 @@ namespace ImageToTextWebApp.Controllers
         {
             try
             {
-                var extractedText = _imageService.ExtractTextFromImage(imagePath);
-                var model = new ImageModel { ImagePath = imagePath, ExtractedText = extractedText };
-                return View("Index", model);
+                string extractedText = _imageService.ExtractTextFromImage(imagePath);
+                return View("Index", new ImageModel { ImagePath = imagePath, ExtractedText = extractedText });
             }
             catch (Exception ex)
             {
                 ViewBag.Error = ex.Message;
                 return View("Index", new ImageModel());
             }
+        }
+
+        [HttpPost]
+        public IActionResult Upload(IFormFile file)
+        {
+            if (file != null && file.Length > 0)
+            {
+                try
+                {
+                    string filePath = Path.Combine("wwwroot/images", file.FileName);
+
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        file.CopyTo(stream);
+                    }
+
+                    string relativePath = $"/images/{file.FileName}";
+
+                    return View("Index", new ImageModel { ImagePath = relativePath });
+                }
+                catch (Exception ex)
+                {
+                    ViewBag.Error = ex.Message;
+                    return View("Index", new ImageModel());
+                }
+            }
+            ViewBag.Error = "Please select a file to upload.";
+            return View("Index", new ImageModel());
         }
     }
 }
