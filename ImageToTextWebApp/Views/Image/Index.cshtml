@@ -13,8 +13,14 @@
         <p style="color: red;">@ViewBag.Error</p>
     }
 
-    <form method="post" asp-action="Capture">
-        <button type="submit">Capture Image</button>
+    <video id="video" width="640" height="480" autoplay></video>
+    <button id="capture" type="button">Capture Image</button>
+    <canvas id="canvas" style="display: none;"></canvas>
+    <img id="capturedImage" style="display: none; max-width: 400px;" />
+
+    <form method="post" enctype="multipart/form-data" asp-action="ExtractTextFromCapturedImage">
+        <input type="hidden" id="imageData" name="imageData" />
+        <button type="submit" id="extractText" style="display: none;">Extract Text from Image</button>
     </form>
 
     <form method="post" enctype="multipart/form-data" asp-action="Upload">
@@ -38,5 +44,63 @@
         <h2>Extracted Text:</h2>
         <pre>@Model.ExtractedText</pre>
     }
+
+    <script>
+        // Function to start the camera preview
+        async function startCameraPreview() {
+            try {
+                // Get access to the camera
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+
+                // Get the video element
+                const videoElement = document.getElementById('video');
+
+                // Set the source of the video element to the camera stream
+                videoElement.srcObject = stream;
+
+                // Play the video
+                videoElement.play();
+            } catch (error) {
+                console.error('Error accessing the camera:', error);
+                alert('Could not access the camera. Please ensure you have granted permission.');
+            }
+        }
+
+        // Function to capture an image from the video feed
+        function captureImage() {
+            const videoElement = document.getElementById('video');
+            const canvasElement = document.getElementById('canvas');
+            const capturedImageElement = document.getElementById('capturedImage');
+            const imageDataInput = document.getElementById('imageData');
+            const extractTextButton = document.getElementById('extractText');
+
+            // Set the canvas dimensions to match the video feed
+            canvasElement.width = videoElement.videoWidth;
+            canvasElement.height = videoElement.videoHeight;
+
+            // Draw the current frame from the video feed onto the canvas
+            const context = canvasElement.getContext('2d');
+            context.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+
+            // Get the data URL of the image from the canvas
+            const imageDataURL = canvasElement.toDataURL('image/png');
+
+            // Set the src attribute of the image element to the data URL
+            capturedImageElement.src = imageDataURL;
+            capturedImageElement.style.display = 'block';
+
+            // Set the value of the hidden input to the data URL
+            imageDataInput.value = imageDataURL;
+
+            // Show the extract text button
+            extractTextButton.style.display = 'block';
+        }
+
+        // Start the camera preview when the page loads
+        window.addEventListener('load', startCameraPreview);
+
+        // Add event listener to the capture button
+        document.getElementById('capture').addEventListener('click', captureImage);
+    </script>
 </body>
 </html>

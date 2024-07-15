@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using ImageToTextWebApp.Services;
 using ImageToTextWebApp.Models;
+using System;
 using System.IO;
 
 namespace ImageToTextWebApp.Controllers
@@ -76,6 +77,30 @@ namespace ImageToTextWebApp.Controllers
             }
             ViewBag.Error = "Please select a file to upload.";
             return View("Index", new ImageModel());
+        }
+
+        [HttpPost]
+        public IActionResult ExtractTextFromCapturedImage(string imageData)
+        {
+            try
+            {
+                // Save the Base64 image data to a file
+                string base64Data = imageData.Split(",")[1];
+                byte[] imageBytes = Convert.FromBase64String(base64Data);
+                string filePath = Path.Combine("wwwroot/images", "capturedImage.png");
+
+                System.IO.File.WriteAllBytes(filePath, imageBytes);
+
+                // Extract text from the saved image
+                string extractedText = _imageService.ExtractTextFromImage(filePath);
+
+                return View("Index", new ImageModel { ImagePath = "/images/capturedImage.png", ExtractedText = extractedText });
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+                return View("Index", new ImageModel());
+            }
         }
     }
 }
